@@ -11,6 +11,11 @@ SimpleRefrigerantProperties.VERBOSE = false # suppress warnings during testing
 Pquery = 3.0e6
 hquery = 400.0e3
 
+function lookup_bytes(P, h, data)
+    DerDensity_Ph(P, h, data)
+    return @allocated DerDensity_Ph(P, h, data)
+end
+
 @testset begin
     refrigerants = available_refrigerants()
     @test !isempty(refrigerants)
@@ -51,6 +56,8 @@ hquery = 400.0e3
         @test !isnan(SimpleRefrigerantProperties.interp2D_property_Ph(Pquery, hquery, :Density, data; compute_derivs = false)[1])
         @test all(isnan.(SimpleRefrigerantProperties.interp2D_property_Ph(Pquery, hquery, :Density, data; compute_derivs = false)[2:end]))
         @test SimpleRefrigerantProperties.find_bracketing_index(data.PVector, 1.01 * data.PMax) == length(data.PVector) - 1
+        @test lookup_bytes(Pquery, hquery, data) == 0
+        @test lookup_bytes(Float32(Pquery), Float32(hquery), data) == 0
         @test all(isnan.(SimpleRefrigerantProperties.interp2D_property_Ph(Pquery, hquery, :InvalidPropertyName, data; verbose = false)))
         @test all(isnan.(SimpleRefrigerantProperties.interp1D_property_P(Pquery, :InvalidPropertyName, data; verbose = false)))
 
