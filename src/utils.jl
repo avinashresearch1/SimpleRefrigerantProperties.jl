@@ -60,7 +60,7 @@ function trapezoid_interp(
         zx = (dz_ds * dy_dt - dz_dt * dy_ds) / detJ
         zy = (-dz_ds * dx_dt + dz_dt * dx_ds) / detJ
     else
-        zx, zy = NaN, NaN
+        zx = zy = oftype(float(z), NaN)
     end
 
     return z, zx, zy
@@ -83,8 +83,8 @@ end
 function find_bracketing_indices_Ph(Pquery::Real, hquery::Real, PVector, hMatrix)
 
     indx_P = find_bracketing_index(PVector, Pquery)
-    indx_hB = find_bracketing_index(hMatrix[indx_P, :], hquery)
-    indx_hT = find_bracketing_index(hMatrix[indx_P + 1, :], hquery)
+    indx_hB = find_bracketing_index(@view(hMatrix[indx_P, :]), hquery)
+    indx_hT = find_bracketing_index(@view(hMatrix[indx_P + 1, :]), hquery)
 
     # A tuple of 2-tuples, not a Vector of Vectors: `A[i...]` where `i` is a Vector has
     # a runtime-unknown number of indices, so it infers as `Any`. With an NTuple{2,Int}
@@ -117,9 +117,9 @@ function interp2D_property_Ph(P, h, ::Val{PROP}, data::RefrigerantData; compute_
         return (NaN, NaN, NaN)
     end
     idxs = find_bracketing_indices_Ph(P, h, data.PVector, data.hMatrix)
-    PVals = [data.PVector[i[1]] for i in idxs]
-    hVals = [data.hMatrix[i...] for i in idxs]
-    propVals = [propMat[i...] for i in idxs]
+    PVals = map(i -> data.PVector[i[1]], idxs)
+    hVals = map(i -> data.hMatrix[i...], idxs)
+    propVals = map(i -> propMat[i...], idxs)
 
     return trapezoid_interp(P, h, PVals, hVals, propVals; compute_derivs = compute_derivs)
 end
